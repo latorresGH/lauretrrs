@@ -31,13 +31,6 @@ const STORIES: { q: Localized; r: Localized }[] = [
   },
   {
     q: {
-      es: '"El turnero nos sacó las filas del mostrador: la gente saca su número y el equipo atiende en orden."',
-      en: '"The queue system got rid of the lines at the counter: people take a number and the team serves them in order."',
-    },
-    r: { es: 'Farmacia, sistema de turnos', en: 'Pharmacy, queue system' },
-  },
-  {
-    q: {
       es: '"Los pedidos llegan ordenados y los reportes salen solos. Ahorramos horas de gestión todas las semanas."',
       en: '"Orders come in organized and reports generate themselves. We save hours of management every week."',
     },
@@ -46,18 +39,18 @@ const STORIES: { q: Localized; r: Localized }[] = [
 ];
 
 const SVC_NAMES: Localized[] = [
+  { es: 'Puente TV', en: 'Puente TV' },
   { es: 'AfterPanch', en: 'AfterPanch' },
   { es: 'Tienda de Perfumes', en: 'Perfume Store' },
   { es: 'Stickeando', en: 'Stickeando' },
-  { es: 'Turnero para Farmacias', en: 'Pharmacy Queue System' },
 ];
 
 // Fotos que aparecen al hacer hover sobre cada servicio (mismo orden que SVC_NAMES).
 const SVC_IMAGES = [
+  '/images/puentetv-mockup.webp',
   '/images/exp-afterpanch.jpg',
   '/images/exp-perfumes.jpg',
   '/images/exp-stickeando.jpg',
-  '/images/exp-turnero.jpg',
 ];
 
 const STORY_MS = 7000;

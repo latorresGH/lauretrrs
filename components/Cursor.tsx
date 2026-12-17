@@ -17,7 +17,9 @@ export default function Cursor() {
     if (!dot) return;
 
     let shown = false;
-    const onMove = (e: MouseEvent) => {
+    // solo mouse real: en touch, el tap emula un mousemove y dejaba el punto clavado
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
       gsap.set(dot, { x: e.clientX, y: e.clientY });
       if (!shown) {
         shown = true;
@@ -25,8 +27,19 @@ export default function Cursor() {
       }
     };
 
-    window.addEventListener('mousemove', onMove, { passive: true });
-    return () => window.removeEventListener('mousemove', onMove);
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') return;
+      shown = false;
+      gsap.killTweensOf(dot);
+      gsap.set(dot, { opacity: 0 });
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerdown', onDown, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerdown', onDown);
+    };
   });
 
   return (

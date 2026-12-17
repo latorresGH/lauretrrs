@@ -1,15 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useLanguage, type Localized } from '@/lib/language';
-
-const NAV_ITEMS: { label: Localized; href: string }[] = [
-  { label: { es: 'Acerca', en: 'About' }, href: '#about' },
-  { label: { es: 'Trabajo', en: 'Work' }, href: '#work' },
-  { label: { es: 'Proceso', en: 'Process' }, href: '#process' },
-  { label: { es: 'Servicios', en: 'Services' }, href: '#services' },
-  { label: { es: 'Contacto', en: 'Contact' }, href: '#contacto' },
-];
+import content from '@/data/content.json';
+import { useLanguage } from '@/lib/language';
+import { useLenis } from '@/lib/lenis';
+import { scrollToSection } from '@/lib/scroll';
 
 const SOCIALS = [
   { label: 'GitHub', href: 'https://github.com/latorresGH' },
@@ -40,6 +35,10 @@ const navItemStyle: React.CSSProperties = {
  */
 export default function FooterSection() {
   const { t } = useLanguage();
+  const lenis = useLenis();
+  const onLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (scrollToSection(href, lenis)) e.preventDefault();
+  };
   const clockRef = useRef<HTMLSpanElement>(null);
   const [copied, setCopied] = useState(false);
 
@@ -77,8 +76,8 @@ export default function FooterSection() {
               {t({ es: 'Navegación', en: 'Navigation' })}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              {NAV_ITEMS.map((item) => (
-                <a key={item.label.en} className="foot-nav-item" href={item.href} style={navItemStyle}>
+              {content.nav.map((item) => (
+                <a key={item.label.en} className="foot-nav-item" href={item.href} onClick={(e) => onLinkClick(e, item.href)} style={navItemStyle}>
                   <span style={{ position: 'relative', zIndex: 2 }}>{t(item.label)}</span>
                   <span className="foot-nav-arrow" style={{ position: 'relative', zIndex: 2, opacity: 0, transform: 'translateX(-16px)', transition: 'opacity 0.4s ease, transform 0.4s ease' }}>
                     →
@@ -124,7 +123,7 @@ export default function FooterSection() {
           <div style={{ fontWeight: 500, fontSize: 13, color: '#8a8a8a' }}>
             Santa Fe, AR — <span ref={clockRef}>--:--:--</span>
           </div>
-          <a className="foot-link" href="#top" style={{ position: 'relative', fontWeight: 700, fontSize: 14, color: '#f4f3f1' }}>
+          <a className="foot-link" href="#me" onClick={(e) => onLinkClick(e, '#me')} style={{ position: 'relative', fontWeight: 700, fontSize: 14, color: '#f4f3f1' }}>
             {t({ es: 'Volver arriba', en: 'Back to top' })} ↑
           </a>
           <div style={{ fontWeight: 500, fontSize: 12, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#6f6f6c' }}>©2026 Laureano</div>

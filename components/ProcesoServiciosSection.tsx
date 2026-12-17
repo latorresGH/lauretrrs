@@ -15,7 +15,7 @@ const STEPS: { title: Localized; detail: Localized; img: string; alt: Localized 
       es: 'Entendemos el negocio, auditamos lo existente y definimos objetivos medibles. Research, benchmarking y un plan claro antes de diseñar nada.',
       en: 'We understand the business, audit what already exists, and define measurable goals. Research, benchmarking and a clear plan before designing anything.',
     },
-    img: '/services/1.jpg',
+    img: '/services/1.webp',
     alt: { es: 'Planificación de estrategia', en: 'Strategy planning' },
   },
   {
@@ -24,7 +24,7 @@ const STEPS: { title: Localized; detail: Localized; img: string; alt: Localized 
       es: 'Dirección visual, identidad y diseño de interfaz. Wireframes, prototipos y un sistema de diseño que define cómo se ve y se siente el producto.',
       en: 'Visual direction, identity and interface design. Wireframes, prototypes and a design system that defines how the product looks and feels.',
     },
-    img: '/services/2.jpg',
+    img: '/services/2.webp',
     alt: { es: 'Diseño e identidad', en: 'Design and identity' },
   },
   {
@@ -33,7 +33,7 @@ const STEPS: { title: Localized; detail: Localized; img: string; alt: Localized 
       es: 'Desarrollo full-stack con Next.js, React, Node.js y PostgreSQL. Testeado, deployado y entregado listo para crecer.',
       en: 'Full-stack build with Next.js, React, Node.js and PostgreSQL. Tested, deployed and handed over ready to grow.',
     },
-    img: '/services/3.jpg',
+    img: '/services/3.webp',
     alt: { es: 'Desarrollo', en: 'Development' },
   },
 ];

@@ -3,54 +3,14 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { PROJECTS as DATA } from '@/lib/projects';
 import { gsap } from '@/lib/gsap';
-import { useLanguage, type Localized } from '@/lib/language';
+import { useLanguage } from '@/lib/language';
 import ContactButton from './ContactButton';
 
-type Project = { num: string; name: string; type: Localized; img: string };
-
-// Mismos proyectos e imágenes que la tira del hero.
-const PROJECTS: Project[] = [
-  {
-    num: '01',
-    name: 'AfterPanch',
-    type: {
-      es: 'Plataforma de menú interactivo con carrito y pedidos en tiempo real.',
-      en: 'Interactive menu platform with cart and real-time ordering.',
-    },
-    img: '/images/exp-afterpanch.jpg',
-  },
-  {
-    num: '02',
-    name: 'Stickeando',
-    type: { es: 'Proyecto web.', en: 'Web project.' },
-    img: '/images/exp-stickeando.jpg',
-  },
-  {
-    num: '03',
-    name: 'Náutica',
-    type: {
-      es: 'Sistema de gestión para guardería náutica: turnos, usuarios y reportes.',
-      en: 'Management system for a boat storage facility: bookings, users and reports.',
-    },
-    img: '/images/nautica.webp',
-  },
-  {
-    num: '04',
-    name: 'Rush Fragances',
-    type: { es: 'Proyecto web.', en: 'Web project.' },
-    img: '/images/exp-perfumes.jpg',
-  },
-  {
-    num: '05',
-    name: 'Streaming',
-    type: {
-      es: 'Catálogo de películas full-stack con ranking y panel de administración.',
-      en: 'Full-stack movie catalog with rankings and an admin panel.',
-    },
-    img: '/images/streaming.jpg',
-  },
-];
+// Mismos proyectos e imágenes que la tira del hero (lib/projects.ts).
+const PROJECTS = DATA.map((p, i) => ({ ...p, num: String(i + 1).padStart(2, '0') }));
 
 const ANIMO = "var(--font-animo600), 'Helvetica Neue', sans-serif";
 const MONT = "var(--font-montserrat), 'Helvetica Neue', Helvetica, Arial, sans-serif";
@@ -70,6 +30,7 @@ export default function ProjectsPage() {
  */
 function ProjectsView() {
   const { t } = useLanguage();
+  const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -259,16 +220,22 @@ function ProjectsView() {
       gsap.to(o.querySelector('[data-rimg]'), { height: 0, marginTop: 0, duration: 0.7, ease: 'expo.inOut' });
     };
     rows.forEach((o) =>
-      on(o, 'click', () => {
-        if (!isM) return;
+      on(o, 'click', ((e: MouseEvent) => {
+        const link = (e.target as HTMLElement).closest('a');
+        if (!isM) {
+          if (!link) router.push(`/proyectos/${PROJECTS[Number(o.dataset.i)].slug}`);
+          return;
+        }
+        if (link?.closest('[data-rimg]')) return;
+        if (link) e.preventDefault(); // en mobile el nombre despliega la imagen
         const wasOpen = o.dataset.open === '1';
         rows.forEach((x) => { if (x !== o && x.dataset.open === '1') closeImg(x); });
         if (wasOpen) { closeImg(o); return; }
         o.dataset.open = '1';
         const im = o.querySelector('[data-rimg]') as HTMLElement;
         gsap.fromTo(im, { height: 0, marginTop: 0 }, { height: 'auto', marginTop: 12, duration: 1, ease: 'expo.out' });
-        gsap.fromTo(im.firstElementChild, { scale: 1.15 }, { scale: 1, duration: 1.4, ease: 'expo.out' });
-      }),
+        gsap.fromTo(im.querySelector('img'), { scale: 1.15 }, { scale: 1, duration: 1.4, ease: 'expo.out' });
+      }) as EventListener, { capture: true }),
     );
 
     // --- carrousel: input ---
@@ -309,6 +276,7 @@ function ProjectsView() {
         if (d > n / 2) d -= n;
         if (d < -n / 2) d += n;
         if (d !== 0) { lastMove = 0; step(d); }
+        else router.push(`/proyectos/${PROJECTS[i].slug}`);
       }),
     );
 
@@ -441,7 +409,7 @@ function ProjectsView() {
       titleTl?.kill();
       gsap.killTweensOf(root.querySelectorAll('*'));
     };
-  }, [t]);
+  }, [t, router]);
 
   const first = PROJECTS[0];
 
@@ -565,14 +533,14 @@ function ProjectsView() {
             style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'clamp(40px,5vw,80px) minmax(0,1fr) auto', alignItems: 'center', gap: 20, padding: 'clamp(10px,1.6vh,18px) 0' }}
           >
             <span style={{ fontSize: 13, color: '#5A5955', fontVariantNumeric: 'tabular-nums' }}>{p.num}</span>
-            <span style={{ display: 'block', overflow: 'hidden', paddingTop: '.06em' }}>
+            <Link href={`/proyectos/${p.slug}`} style={{ display: 'block', overflow: 'hidden', paddingTop: '.06em' }}>
               <span
                 data-rname
                 style={{ display: 'block', fontFamily: ANIMO, textTransform: 'uppercase', fontSize: 'clamp(28px,3.8vw,68px)', lineHeight: 0.92, letterSpacing: '-.05em', transition: 'transform 1s cubic-bezier(.22,1,.36,1), color .6s ease' }}
               >
                 {p.name}
               </span>
-            </span>
+            </Link>
             <span
               data-rtype
               style={{ maxWidth: '28ch', fontSize: 'clamp(12px,1vw,14px)', lineHeight: 1.45, color: '#9C9B96', textAlign: 'right', transition: 'color .6s ease' }}
@@ -580,7 +548,12 @@ function ProjectsView() {
               {t(p.type)}
             </span>
             <span data-rimg style={{ gridColumn: '1 / -1', display: 'none', height: 0, overflow: 'hidden' }}>
-              <img src={p.img} alt={p.name} style={{ display: 'block', width: '100%', aspectRatio: '16 / 10', objectFit: 'cover' }} />
+              <Link href={`/proyectos/${p.slug}`} style={{ display: 'block' }}>
+                <img src={p.img} alt={p.name} style={{ display: 'block', width: '100%', aspectRatio: '16 / 10', objectFit: 'cover' }} />
+                <span style={{ display: 'block', padding: '12px 0 4px', fontSize: 12, fontWeight: 600, textTransform: 'uppercase' }}>
+                  {t({ es: 'Ver proyecto', en: 'View project' })} →
+                </span>
+              </Link>
             </span>
           </div>
         ))}

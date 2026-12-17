@@ -2,18 +2,12 @@
 
 import { useEffect, useRef } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { PROJECTS } from '@/lib/projects';
 import { gsap, useGSAP } from '@/lib/gsap';
 import { useLanguage } from '@/lib/language';
-import { useLenis } from '@/lib/lenis';
 import ContactButton from './ContactButton';
 
-const PROJECTS = [
-  { title: 'Náutica', src: '/images/nautica.webp' },
-  { title: 'Streaming', src: '/images/streaming.jpg' },
-  { title: 'Stickeando', src: '/images/exp-stickeando.jpg' },
-  { title: 'Rush Fragances', src: '/images/exp-perfumes.jpg' },
-  { title: 'Afterpanch', src: '/images/exp-afterpanch.jpg' },
-];
 const SETS = 3; // el set se repite para que la tira sea infinita
 
 const labelFont = "var(--font-animo600), 'Helvetica Neue', sans-serif";
@@ -26,7 +20,6 @@ const mont = "var(--font-montserrat), 'Helvetica Neue', Helvetica, Arial, sans-s
  */
 export default function HeroSection() {
   const { t, lang, toggle } = useLanguage();
-  const lenis = useLenis();
   const heroRef = useRef<HTMLElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -89,7 +82,10 @@ export default function HeroSection() {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const noHover = window.matchMedia('(hover: none)').matches;
       const q = <T extends Element>(s: string) => Array.from(hero.querySelectorAll<T>(s));
-      const state = { pos: 0, boost: 0, autoSpeed: reduced ? 0 : 1 };
+      const state = { pos: 0, boost: 0, vel: 0, autoSpeed: reduced ? 0 : 1 };
+      // arrastre de la tira (mouse o dedo), con inercia al soltar
+      const strip = stripRef.current!;
+      const drag = { id: -1, active: false, moved: false, startX: 0, startY: 0, lastX: 0, lastT: 0 };
 
       // tira infinita: deriva sola y acelera con el scroll; el contenido baja con parallax
       let lastY = window.scrollY || 0;
@@ -108,7 +104,10 @@ export default function HeroSection() {
         }
         if (covered) return;
         state.boost += (dy * 1.6 - state.boost) * (1 - Math.exp(-dt * 6));
-        state.pos += 42 * dt * state.autoSpeed + (reduced ? 0 : state.boost);
+        if (!drag.active) {
+          state.pos += 42 * dt * state.autoSpeed + (reduced ? 0 : state.boost) + state.vel * dt;
+          state.vel *= Math.exp(-dt * 4);
+        }
         const setW = (track.firstElementChild as HTMLElement).offsetWidth || 1;
         gsap.set(track, { x: -(((state.pos % setW) + setW) % setW) });
         if (!reduced) {
@@ -117,6 +116,54 @@ export default function HeroSection() {
         }
       };
       gsap.ticker.add(tick);
+
+      const down = (e: PointerEvent) => {
+        if (!e.isPrimary || e.button !== 0) return;
+        Object.assign(drag, { id: e.pointerId, active: false, moved: false, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastT: e.timeStamp });
+        state.vel = 0;
+      };
+      const move = (e: PointerEvent) => {
+        if (e.pointerId !== drag.id) return;
+        if (!drag.active) {
+          const ax = Math.abs(e.clientX - drag.startX);
+          if (ax < 6 || ax < Math.abs(e.clientY - drag.startY)) return;
+          drag.active = drag.moved = true;
+        }
+        const dx = e.clientX - drag.lastX;
+        const dts = Math.max(8, e.timeStamp - drag.lastT) / 1000;
+        state.pos -= dx;
+        state.vel = gsap.utils.clamp(-3500, 3500, -dx / dts);
+        drag.lastX = e.clientX;
+        drag.lastT = e.timeStamp;
+      };
+      const up = (e: PointerEvent) => {
+        if (e.pointerId !== drag.id) return;
+        // si se quedó quieto antes de soltar (o se canceló), no hay inercia
+        if (reduced || e.type === 'pointercancel' || e.timeStamp - drag.lastT > 80) state.vel = 0;
+        drag.id = -1;
+        drag.active = false;
+      };
+      // un arrastre no es un click: frena la navegación de la card
+      const click = (e: MouseEvent) => {
+        if (!drag.moved) return;
+        drag.moved = false;
+        if (e.detail === 0) return; // activación por teclado
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      const wheel = (e: WheelEvent) => {
+        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+        e.preventDefault();
+        state.pos += e.deltaX;
+      };
+      const noNativeDrag = (e: Event) => e.preventDefault();
+      strip.addEventListener('pointerdown', down);
+      strip.addEventListener('click', click, true);
+      strip.addEventListener('wheel', wheel, { passive: false });
+      strip.addEventListener('dragstart', noNativeDrag);
+      window.addEventListener('pointermove', move, { passive: true });
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
 
       if (!reduced) {
         state.autoSpeed = 0;
@@ -140,6 +187,7 @@ export default function HeroSection() {
         const im = c.querySelector('[data-cimg]');
         const lab = c.querySelector('[data-lab]');
         const enter = (e: PointerEvent) => {
+          if (e.pointerType !== 'mouse') return;
           gsap.to(state, { autoSpeed: 0.1, duration: 0.8, ease: 'sine.out', overwrite: 'auto' });
           gsap.to(im, { scale: 1.06, duration: 1.2, ease: 'expo.out', overwrite: 'auto' });
           if (!noHover) gsap.fromTo(lab, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.6, ease: 'expo.out', overwrite: 'auto' });
@@ -167,20 +215,19 @@ export default function HeroSection() {
 
       return () => {
         gsap.ticker.remove(tick);
+        strip.removeEventListener('pointerdown', down);
+        strip.removeEventListener('click', click, true);
+        strip.removeEventListener('wheel', wheel);
+        strip.removeEventListener('dragstart', noNativeDrag);
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
         window.removeEventListener('pointermove', mv);
         cleanups.forEach((f) => f());
       };
     },
     { scope: heroRef },
   );
-
-  const goWorks = (e: React.MouseEvent) => {
-    e.preventDefault();
-    const target = document.querySelector('#procesos') as HTMLElement | null;
-    if (!target) return;
-    if (lenis) lenis.scrollTo(target);
-    else target.scrollIntoView({ behavior: 'smooth' });
-  };
 
   const cardStyle: React.CSSProperties = { position: 'relative', flex: 'none', display: 'flex', flexDirection: 'column', gap: 12, width: '26vw' };
 
@@ -215,15 +262,15 @@ export default function HeroSection() {
       </div>
 
       {/* tira de proyectos */}
-      <div ref={stripRef} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '56svh', zIndex: 1, willChange: 'transform' }}>
+      <div ref={stripRef} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '56svh', zIndex: 1, willChange: 'transform', touchAction: 'pan-y pinch-zoom', userSelect: 'none', WebkitUserSelect: 'none' }}>
         <div ref={trackRef} style={{ display: 'flex', alignItems: 'flex-start', width: 'max-content', willChange: 'transform' }}>
           {Array.from({ length: SETS }, (_, setIdx) => (
             <div key={setIdx} aria-hidden={setIdx > 0 || undefined} style={{ display: 'flex', alignItems: 'flex-start' }}>
               {PROJECTS.map((p, i) => (
-                <a key={p.title} data-card={i} href="#procesos" onClick={goWorks} tabIndex={setIdx > 0 ? -1 : undefined} style={cardStyle}>
+                <Link key={p.slug} data-card={i} href={`/proyectos/${p.slug}`} tabIndex={setIdx > 0 ? -1 : undefined} style={cardStyle}>
                   <span data-frame style={{ position: 'relative', display: 'block', height: '36svh', overflow: 'hidden', background: '#111110' }}>
                     <span data-cimg style={{ position: 'absolute', inset: 0, display: 'block' }}>
-                      <Image src={p.src} alt={p.title} fill sizes="40vw" style={{ objectFit: 'cover' }} priority={setIdx === 0} />
+                      <Image src={p.img} alt={p.name} fill sizes="40vw" style={{ objectFit: 'cover' }} priority={setIdx === 0} />
                     </span>
                   </span>
                   <span
@@ -231,9 +278,9 @@ export default function HeroSection() {
                     style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '0 14px', opacity: 0, fontFamily: labelFont, fontSize: 'clamp(20px,1.7vw,30px)', lineHeight: 1, letterSpacing: '-.04em', textTransform: 'uppercase' }}
                   >
                     <span style={{ fontFamily: mont, fontWeight: 600, fontSize: 12, letterSpacing: 0 }}>{String(i + 1).padStart(2, '0')}</span>
-                    {p.title}
+                    {p.name}
                   </span>
-                </a>
+                </Link>
               ))}
             </div>
           ))}

@@ -6,6 +6,7 @@ import { useLanguage } from '@/lib/language';
 import ContactButton from './ContactButton';
 import { useLenis } from '@/lib/lenis';
 import { gsap, ScrollTrigger } from '@/lib/gsap';
+import { scrollToSection } from '@/lib/scroll';
 
 /**
  * Nav — port fiel del HTML: grid de 3 columnas (logo · links · CTA), fija a
@@ -20,17 +21,7 @@ export default function Nav() {
   // --- links del header: scrollea a la sección con Lenis, restando la altura
   // del nav fijo así el título de destino no queda tapado ---
   const onNavLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-    const target = document.querySelector(href);
-    if (!target) return;
-    e.preventDefault();
-    const navBottom = navRef.current?.getBoundingClientRect().bottom ?? 0;
-    const offset = -(navBottom + 16);
-    if (lenis) {
-      lenis.scrollTo(target as HTMLElement, { offset });
-    } else {
-      const y = target.getBoundingClientRect().top + window.scrollY + offset;
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
+    if (scrollToSection(href, lenis)) e.preventDefault();
   };
 
   // --- el header aparece recién al llegar a la segunda sección (#folio-scene) ---
